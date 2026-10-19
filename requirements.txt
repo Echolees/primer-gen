@@ -1,0 +1,6 @@
+primer3-py>=2.3
+biopython>=1.80
+requests>=2.31
+
+# Optional: assay-figure rendering via the separate figure-gen skill
+matplotlib>=3.7

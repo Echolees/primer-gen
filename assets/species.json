@@ -1,0 +1,41 @@
+{
+  "dmel": {
+    "common": "fruit fly",
+    "organism": "Drosophila melanogaster",
+    "assembly": "BDGP6 / dm6",
+    "ucsc": "dm6",
+    "ensembl": "drosophila_melanogaster",
+    "taxid": 7227,
+    "genome_mb": 144,
+    "download_mb": 45,
+    "chromosomes": ["chrX", "chr2L", "chr2R", "chr3L", "chr3R", "chr4", "chrY", "chrM"],
+    "other_chrom_names": {"2L": "chr2L", "2R": "chr2R", "3L": "chr3L", "3R": "chr3R", "X": "chrX", "4": "chr4", "Y": "chrY"},
+    "gene_ids": "FBgn (gene), FBtr (transcript), FBal (allele), FBtp (construct), FBst (stock)",
+    "notes": [
+      "FlyBase sits behind an AWS WAF: fetch report pages through https://r.jina.ai/https://flybase.org/reports/<ID>.html",
+      "FlyBase coordinates use 2L/2R/3L/3R; UCSC uses chr2L/... - strip or add the chr prefix at the boundary",
+      "dm6 has ~1,860 unplaced scaffolds; the full-genome scan covers them",
+      "UCSC hgPcr/hgBlat web CGIs are CAPTCHA-protected; use the local scan"
+    ]
+  },
+  "mmus": {
+    "common": "house mouse",
+    "organism": "Mus musculus",
+    "assembly": "GRCm39 / mm39",
+    "ucsc": "mm39",
+    "alt_assemblies": ["mm10 = GRCm38 (legacy data; confirm before designing)"],
+    "ensembl": "mus_musculus",
+    "taxid": 10090,
+    "genome_mb": 2720,
+    "download_mb": 800,
+    "chromosomes": ["chr1","chr2","chr3","chr4","chr5","chr6","chr7","chr8","chr9","chr10","chr11","chr12","chr13","chr14","chr15","chr16","chr17","chr18","chr19","chrX","chrY","chrM"],
+    "other_chrom_names": {},
+    "gene_ids": "ENSMUSG (gene), ENSMUST (transcript), rs (dbSNP)",
+    "notes": [
+      "Mouse strain matters: C57BL/6J is the GRCm39 reference; BALB/c, 129, DBA have millions of SNPs - a primer that is unique in the reference can still fail in another strain",
+      "Many reagents/primers in papers are still on mm10 - always confirm the assembly",
+      "Mouse chr names match between UCSC and Ensembl (chr prefix in both for mm39)",
+      "Full-genome verify needs the ~2.7 GB fasta (800 MB gz); region design only needs api.genome.ucsc.edu"
+    ]
+  }
+}
