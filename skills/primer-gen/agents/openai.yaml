@@ -1,0 +1,7 @@
+interface:
+  display_name: "primer-gen"
+  short_description: "Reproducible PCR, qPCR, genotyping, and Gibson primer design"
+  default_prompt: "Design and verify primers with primer-gen using the target, species, assembly, assay type, and constraints."
+
+policy:
+  allow_implicit_invocation: true

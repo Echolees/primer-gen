@@ -1,0 +1,7 @@
+# keep every text file at LF so the skill behaves the same on Windows/macOS/Linux
+* text=auto eol=lf
+
+# binary assets
+*.png binary
+*.webp binary
+*.pdf binary

@@ -3,7 +3,9 @@ __pycache__/
 .pytest_cache/
 .venv/
 .primer-cache/
+out/
 outputs/
 figures/
+.ipynb_checkpoints/
 .DS_Store
 Thumbs.db
