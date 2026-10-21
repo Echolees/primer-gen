@@ -1,109 +1,125 @@
 # primer-gen
 
-一套用于 PCR / RT-qPCR / 突变 genotyping / 转基因检测 / Gibson 组装的 Codex 引物设计技能。
+A Codex skill for reproducible PCR, RT-qPCR, mutation-genotyping,
+transgene-detection, and Gibson assembly primer design.
 
-`primer-gen` 以 `primer3` 的热力学参数为核心，但不会只依赖 primer3 的分数：每个引物都要回到用户给定的模板序列上做端点断言，并在需要时对本地参考基因组执行全基因组特异性扫描。
+Primer3 provides the thermodynamic scoring, but its output is never accepted
+without coordinate checks. Every primer set must:
 
-## 功能
+1. derive from a resolved transcript, variant, or construct model;
+2. assert against the exact user-provided template;
+3. pass the required genome-wide specificity scan when a local reference is
+   available.
 
-- RT-qPCR：跨外显子接头、产物长度窗口、cDNA/gDNA 区分。
-- 常规与长片段基因组 PCR。
-- 输入驱动的突变 genotyping：flanking PCR + Sanger、RFLP、dCAPS、AS-PCR。
-- 转基因检测与未知插入位点的 iPCR 策略。
-- Gibson assembly：逐臂 Tm/GC 计算同源臂，不强求左右等长。
-- GenBank 输出：引物以 `primer_bind` FEATURE 保存。
-- figure-gen 风格的 assay 示意图。
+All results are in silico and do not replace wet-lab validation.
 
-## 安装
+## Features
 
-### 方式 1 · Codex 技能安装器（推荐）
+- RT-qPCR primers spanning exon-exon junctions, with cDNA/gDNA discrimination.
+- Routine and long-range genomic PCR.
+- Input-driven genotyping: flanking PCR + Sanger, RFLP, dCAPS, and AS-PCR.
+- Transgene detection and inverse-PCR strategies for unknown insertion sites.
+- Gibson assembly with per-arm Tm/GC sizing rather than forced equal arm
+  lengths.
+- GenBank output with primers stored as `primer_bind` FEATURES.
+- Assay schematics rendered through the `figure-gen` house style.
+
+## Installation
+
+### Option 1: Codex skill installer
 
 ```text
-$skill-installer → install from another repo
+$skill-installer -> install from another repo
 repo: Echolees/primer-gen
 path: skills/primer-gen
 ```
 
-安装后落在 `$CODEX_HOME/skills/primer-gen`，默认即 `~/.codex/skills/primer-gen`。
+The skill is installed at `$CODEX_HOME/skills/primer-gen` (normally
+`~/.codex/skills/primer-gen`).
 
-### 方式 2 · clone 后复制技能本体
+### Option 2: Clone and copy
 
 ```powershell
-git clone https://github.com/Echolees/primer-gen.git
-Copy-Item .\primer-gen\skills\primer-gen "$env:USERPROFILE\.codex\skills\primer-gen" -Recurse
+git clone https://github.com/Echolees/primer-gen.git `
+  "$env:TEMP\primer-gen"
+New-Item -ItemType Directory -Force `
+  "$env:USERPROFILE\.codex\skills\primer-gen" | Out-Null
+Copy-Item "$env:TEMP\primer-gen\skills\primer-gen\*" `
+  "$env:USERPROFILE\.codex\skills\primer-gen" -Recurse -Force
 ```
 
-目标目录名必须保持为 `primer-gen`。
+The installed directory must be named **`primer-gen`**.
 
-### 方式 3 · 下载 zip
+### Option 3: Download the ZIP
 
-下载仓库后，将 `skills/primer-gen` 整个目录复制到 `~/.codex/skills/primer-gen`。
+Download the repository, then copy `skills/primer-gen` to
+`~/.codex/skills/primer-gen`.
 
-## 依赖
+## Dependencies
 
 - Python 3.9+
-- 核心：`primer3-py`、`biopython`、`requests`
-- 可选作图：`matplotlib`，并需要单独安装 `figure-gen` 技能
+- Core: `primer3-py`, `biopython`, `requests`
+- Optional figures: `matplotlib` and the `figure-gen` skill
 
-安装核心依赖：
+Install core dependencies:
 
 ```powershell
 cd skills/primer-gen
 python -m pip install -r requirements.txt
 ```
 
-也可以让技能自行检查并安装核心依赖：
+The skill can also check and install its Python dependencies:
 
 ```powershell
 python scripts/bootstrap.py
 python scripts/bootstrap.py --install
 ```
 
-作图功能默认在 `~/.codex/skills/figure-gen/assets` 查找 `figure-gen` 资源；安装位置不同则设置：
+`scripts/assay_figure.py` searches for `figure-gen` assets in
+`~/.codex/skills/figure-gen/assets` by default. Override the location with:
 
 ```powershell
 $env:FIGURE_GEN_DIR = 'C:\path\to\figure-gen\assets'
 ```
 
-## 目录结构
+## Repository layout
 
 ```text
 primer-gen/
-├── README.md
-├── LICENSE
-├── CHANGELOG.md
-└── skills/primer-gen/
-    ├── SKILL.md
-    ├── agents/openai.yaml
-    ├── assets/species.json
-    ├── references/
-    ├── scripts/
-    └── requirements.txt
+|-- README.md
+|-- CHANGELOG.md
+|-- LICENSE
+`-- skills/
+    `-- primer-gen/
+        |-- SKILL.md
+        |-- requirements.txt
+        |-- agents/
+        |-- assets/species.json
+        |-- references/
+        `-- scripts/
 ```
 
-`references/` 包含工作流、验证规则、Gibson、GenBank 和数据源说明；`scripts/` 包含引物设计、全基因组验证、GenBank 构建和作图入口。
+The references cover input-driven genotyping, RT-qPCR, long-range PCR,
+transgene mapping, Gibson assembly, GenBank output, verification, and genome
+data sources. The scripts provide design, specificity scanning, GenBank
+construction, and assay-schematic rendering.
 
-## 快速开始
+## Quick start
 
-进入技能目录：
+List configured species and genome-cache status:
 
 ```powershell
 cd skills/primer-gen
-```
-
-查看物种与本地基因组缓存状态：
-
-```powershell
 python scripts/design_cli.py genomes --list
 ```
 
-按需下载参考基因组：
+Download reference genomes on demand:
 
 ```powershell
 python scripts/design_cli.py genomes --install dmel,mmus
 ```
 
-设计跨外显子接头的 RT-qPCR 引物：
+Design an exon-junction RT-qPCR assay:
 
 ```powershell
 python scripts/design_cli.py qpcr `
@@ -112,7 +128,7 @@ python scripts/design_cli.py qpcr `
   --junction auto --size 140-160
 ```
 
-设计基因组 PCR：
+Design a genomic PCR assay:
 
 ```powershell
 python scripts/design_cli.py pcr `
@@ -120,7 +136,7 @@ python scripts/design_cli.py pcr `
   --window <start-end> --size 140-160
 ```
 
-从权威引物表构建并校验 GenBank 文件：
+Build and verify a GenBank record from the authoritative primer table:
 
 ```powershell
 python scripts/genbank.py build --in product.fasta --out product.gb `
@@ -128,29 +144,54 @@ python scripts/genbank.py build --in product.fasta --out product.gb `
 python scripts/genbank.py check --in product.gb --primers-file primers.tsv
 ```
 
-## 基因组缓存
+## Genome cache
 
-仓库不包含全基因组文件。参考基因组按需下载，缓存优先级为：
+The repository does not include whole-genome FASTA files. Genome caches are
+resolved in this order:
 
 1. `$PRIMER_CACHE`
 2. `~/.cache/primer-gen`
 3. `./.primer-cache`
 
-## 核心约束
+Region design works without a whole genome. A genome-wide specificity scan
+does not.
 
-- 引物序列表是权威记录，GenBank 必须由该表构建并反向校验。
-- 每条引物都要报告 exact、1-mismatch 和 3' 端 12/15/18-mer 锚定结果。
-- 跨接头 qPCR 引物在基因组上必须为 0 exact、0 one-mismatch。
-- Gibson 同源臂逐条按 Tm/GC 定长，不强制左右等长。
-- 重建序列必须与用户原始序列逐碱基一致，不得静默删除酶切位点残基。
-- GenBank 的结构化注释只有 FEATURES；引物是 `primer_bind` feature。
+## Core requirements
 
-## 范围与限制
+- The primer table (`name<TAB>sequence`) is authoritative.
+- Build GenBank records from that table and verify them back against it.
+- Report exact matches, 1-mismatch matches, and 3'-terminal 12/15/18-mer
+  anchoring for every primer.
+- Junction-spanning qPCR primers must have zero genomic exact hits and zero
+  1-mismatch hits.
+- Gibson homology arms are sized independently by Tm/GC; they are not forced
+  to equal lengths.
+- A rebuilt construct must match the source sequence exactly. Never remove
+  restriction-site remnants silently.
+- GenBank has one structured annotation mechanism: the FEATURES block.
+  Primers are stored as `primer_bind` features on the assembled product.
 
-- 所有设计均为 in silico，仍需 melt curve、标准曲线、NTC、-RT、gDNA 对照和已知基因型对照等湿实验验证。
-- 单一参考基因组不能覆盖所有品系或群体 SNP；设计时必须说明这一限制。
-- 不随仓库分发基因组、私有数据或项目输出。
+## Deliverables
+
+Report:
+
+- primer table: name, sequence, length, Tm, GC, template position, genomic
+  position, and role;
+- amplicon sequence and size;
+- specificity and verification tables;
+- assay figure when requested;
+- limitations and the remaining wet-lab validation steps.
+
+## Scope and limitations
+
+- All design and specificity checks are in silico.
+- Wet-lab validation still requires melt-curve analysis, a standard curve,
+  NTC, -RT, gDNA controls, and a known-genotype control where applicable.
+- A single reference genome does not represent all strains or population
+  variants.
+- Genomes, private data, and project outputs are not distributed with the
+  repository.
 
 ## License
 
-MIT，见 [LICENSE](LICENSE)。
+MIT. See [LICENSE](LICENSE).

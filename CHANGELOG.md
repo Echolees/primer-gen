@@ -1,5 +1,14 @@
 # Changelog
 
+## 2026-10-21
+
+- Translated the repository README into English.
+- Corrected the clone-and-copy installation instructions.
+- Documented dependencies, genome-cache precedence, core validation
+  requirements, deliverables, and wet-lab limitations in English.
+- Confirmed that the repository skill matches the installed `primer-gen`
+  skill and retained the existing runtime behavior.
+
 ## 2026-10-19 — Initial public repository
 
 - Added the `primer-gen` Codex skill under `skills/primer-gen/`.
