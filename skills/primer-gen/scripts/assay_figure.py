@@ -15,20 +15,34 @@ import json
 import os
 import sys
 
-HERE = os.path.dirname(os.path.abspath(__file__))
-def _figure_gen_assets():
-    env = os.environ.get("FIGURE_GEN_DIR")
-    if env and os.path.isdir(env):
-        return env
-    root = os.path.join(os.path.expanduser("~"), ".codex", "skills")
-    for name in ("figure-gen",):
-        cand = os.path.join(root, name, "assets")
-        if os.path.isdir(cand):
-            return cand
-    raise SystemExit("figure-gen skill assets not found; set FIGURE_GEN_DIR")
+from pathlib import Path
 
 
-FIGURE_GEN = _figure_gen_assets()
+def resolve_assets():
+    """Respect explicit overrides and look for a complete figure-gen installation."""
+    required = ("figure_gen_template.py", "figure_gen_palette.py",
+                "figure_gen_style.mplstyle", "svg_text.py", "svg_layout.py")
+    configured = (os.environ.get("FIGURE_GEN_ASSETS", "").strip() or
+                  os.environ.get("FIGURE_GEN_DIR", "").strip())
+    if configured:
+        path = Path(configured).expanduser()
+        candidates = [path, path / "assets"]
+    else:
+        home = Path(os.environ.get("CODEX_HOME") or Path.home() / ".codex").expanduser()
+        here = Path(__file__).resolve()
+        candidates = [here.parent.parent.parent / "figure-gen" / "assets",
+                      home / "skills" / "figure-gen" / "assets"]
+        candidates.extend(p / "figure-gen" / "skills" / "figure-gen" / "assets"
+                          for p in here.parents)
+    for candidate in candidates:
+        if (all((candidate / name).is_file() for name in required)
+                and (candidate.parent / "scripts" / "svg_style.py").is_file()):
+            return candidate.resolve()
+    raise SystemExit("Incomplete figure-gen installation. Set FIGURE_GEN_ASSETS to "
+                     "the current assets directory including svg_layout.py.")
+
+
+FIGURE_GEN = str(resolve_assets())
 sys.path.insert(0, FIGURE_GEN)
 import matplotlib.pyplot as _plt          # noqa: E402
 import figure_gen_template as ft              # noqa: E402  (applies the mplstyle)
@@ -154,7 +168,10 @@ def main(argv=None):
     ap.add_argument("--spec", required=True)
     ap.add_argument("--out", required=True, help="output stem (writes .svg and .png)")
     a = ap.parse_args(argv)
-    spec = json.load(open(a.spec))
+    with open(a.spec, encoding="utf-8-sig") as handle:
+        spec = json.load(handle)
+    if not isinstance(spec, dict):
+        ap.error("expected a JSON object")
     kind = spec.get("kind", "qpcr")
     fn = {"qpcr": qpcr, "amplicon": amplicon}.get(kind)
     if not fn:

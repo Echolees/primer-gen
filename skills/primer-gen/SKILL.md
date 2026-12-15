@@ -11,6 +11,12 @@ against the whole genome before it is reported.
 
 ## First use
 
+For diagram export, install Matplotlib and NumPy in the plotting interpreter
+and keep the current `figure-gen` skill alongside this skill. The renderer checks
+`FIGURE_GEN_ASSETS` first, then the legacy `FIGURE_GEN_DIR` override. With neither
+set it looks for a sibling installation or uses `CODEX_HOME` (default `~/.codex`).
+Diagram JSON is UTF-8 with an optional BOM.
+
 ```bash
 python scripts/bootstrap.py            # report missing packages
 python scripts/bootstrap.py --install  # pip-install primer3-py / biopython / requests
