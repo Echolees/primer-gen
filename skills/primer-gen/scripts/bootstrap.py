@@ -1,5 +1,5 @@
 #!/usr/bin/env python
-"""primer-gen dependency check.
+"""Check figure-gen and the core primer-gen Python packages.
 
     python scripts/bootstrap.py            # report what is missing
     python scripts/bootstrap.py --install  # pip-install the missing packages
@@ -12,6 +12,8 @@ import argparse
 import importlib
 import subprocess
 import sys
+
+from check_figure_gen import check_figure_gen
 
 REQUIRED = [("primer3", "primer3-py"), ("Bio", "biopython"), ("requests", "requests")]
 
@@ -33,9 +35,10 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--install", action="store_true")
     a = ap.parse_args()
+    check_figure_gen()
     missing = status()
     if not missing:
-        print("all dependencies present")
+        print("all core Python packages present")
         return 0
     if not a.install:
         print("\nrun with --install to pip-install:", " ".join(missing))

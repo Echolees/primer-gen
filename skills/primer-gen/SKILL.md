@@ -14,7 +14,16 @@ For genomic assays, resolve the transcript or variant, check primer coordinates 
 template and verify specificity against the named genome. Keep these checks separate from
 file-format verification.
 
-## First use
+## Installation and first use
+
+After installing `primer-gen`, run `python scripts/check_figure_gen.py` from the
+installed skill directory. If installation only copied the files, run it on first
+use. The bootstrap commands below already include this check.
+
+If the check prints a notice, tell the user in their language that `primer-gen`
+uses [figure-gen](https://github.com/Echolees/figure-gen) to draw assay diagrams.
+Include the repository URL and the install path `skills/figure-gen`. Continue
+with non-plotting tasks. If the check is silent, skip the dependency reminder.
 
 For diagram export, install Matplotlib and NumPy in the plotting interpreter
 and keep the current `figure-gen` skill alongside this skill. The renderer checks

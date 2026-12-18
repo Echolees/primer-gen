@@ -27,60 +27,68 @@ All results are in silico and do not replace wet-lab validation.
 
 ## Installation
 
-### Option 1: Codex skill installer
+### Install with Codex
+
+Paste this request into Codex, including the check after installation.
 
 ```text
-$skill-installer -> install from another repo
-repo: Echolees/primer-gen
-path: skills/primer-gen
+Use $skill-installer to install skills/primer-gen from Echolees/primer-gen.
+Then run python scripts/check_figure_gen.py from the installed skill directory.
+If it prints a notice, show me the explanation and repository URL.
+If it prints nothing, skip the dependency reminder.
 ```
 
-The skill is installed at `$CODEX_HOME/skills/primer-gen` (normally
-`~/.codex/skills/primer-gen`).
+### Install from a clone or ZIP
 
-### Option 2: Clone and copy
-
-```powershell
-git clone https://github.com/Echolees/primer-gen.git `
-  "$env:TEMP\primer-gen"
-New-Item -ItemType Directory -Force `
-  "$env:USERPROFILE\.codex\skills\primer-gen" | Out-Null
-Copy-Item "$env:TEMP\primer-gen\skills\primer-gen\*" `
-  "$env:USERPROFILE\.codex\skills\primer-gen" -Recurse -Force
+```sh
+git clone https://github.com/Echolees/primer-gen.git
+cd primer-gen
+python install.py
 ```
 
-The installed directory must be named **`primer-gen`**.
+For a ZIP, extract it and run `python install.py` from the repository root.
+The installer copies the skill to `$CODEX_HOME/skills/primer-gen` (normally
+`~/.codex/skills/primer-gen`) and checks for diagram support. It leaves existing
+installations untouched.
 
-### Option 3: Download the ZIP
+### Diagram support
 
-Download the repository, then copy `skills/primer-gen` to
-`~/.codex/skills/primer-gen`.
+`primer-gen` uses [figure-gen](https://github.com/Echolees/figure-gen) for assay
+diagrams. The check is silent when the required files are available. Otherwise
+it prints the repository URL and the skill path `skills/figure-gen`. You can use
+the other features without installing this skill.
+
+The standard Codex installer and manual file copies do not run setup scripts
+automatically. If you skipped the check, run `python scripts/check_figure_gen.py`
+from the installed `primer-gen` directory or let Codex check on first use.
 
 ## Dependencies
 
 - Python 3.9+
 - Core: `primer3-py`, `biopython`, `requests`
-- Optional figures: `matplotlib` and the `figure-gen` skill
+- Diagrams require `matplotlib`, `numpy` and the `figure-gen` skill
 
-Install core dependencies:
+To install the Python requirements from the repository root, run
 
 ```powershell
 cd skills/primer-gen
 python -m pip install -r requirements.txt
 ```
 
-The skill can also check and install its Python dependencies:
+Both bootstrap commands check diagram support. The `--install` flag installs
+only missing core Python packages. Run these commands from the skill directory.
 
 ```powershell
 python scripts/bootstrap.py
 python scripts/bootstrap.py --install
 ```
 
-`scripts/assay_figure.py` searches for `figure-gen` assets in
-`~/.codex/skills/figure-gen/assets` by default. Override the location with:
+The check and renderer look for `figure-gen` alongside `primer-gen`, under
+`$CODEX_HOME/skills` or in a nearby checkout. To override discovery, set
+`FIGURE_GEN_ASSETS` or the legacy `FIGURE_GEN_DIR` to the skill or assets directory.
 
 ```powershell
-$env:FIGURE_GEN_DIR = 'C:\path\to\figure-gen\assets'
+$env:FIGURE_GEN_ASSETS = 'C:\path\to\figure-gen\assets'
 ```
 
 ## Repository layout
@@ -90,6 +98,7 @@ primer-gen/
 |-- README.md
 |-- CHANGELOG.md
 |-- LICENSE
+|-- install.py
 `-- skills/
     `-- primer-gen/
         |-- SKILL.md

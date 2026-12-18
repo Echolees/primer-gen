@@ -12,38 +12,15 @@ python assay_figure.py --spec spec.json --out figures/sec61a_qpcr
 """
 import argparse
 import json
-import os
 import sys
 
-from pathlib import Path
+from check_figure_gen import missing_notice, resolve_assets
 
 
-def resolve_assets():
-    """Respect explicit overrides and look for a complete figure-gen installation."""
-    required = ("figure_gen_template.py", "figure_gen_palette.py",
-                "figure_gen_style.mplstyle", "svg_text.py", "svg_layout.py")
-    configured = (os.environ.get("FIGURE_GEN_ASSETS", "").strip() or
-                  os.environ.get("FIGURE_GEN_DIR", "").strip())
-    if configured:
-        path = Path(configured).expanduser()
-        candidates = [path, path / "assets"]
-    else:
-        home = Path(os.environ.get("CODEX_HOME") or Path.home() / ".codex").expanduser()
-        here = Path(__file__).resolve()
-        candidates = [here.parent.parent.parent / "figure-gen" / "assets",
-                      home / "skills" / "figure-gen" / "assets"]
-        candidates.extend(p / "figure-gen" / "skills" / "figure-gen" / "assets"
-                          for p in here.parents)
-    for candidate in candidates:
-        if (all((candidate / name).is_file() for name in required)
-                and (candidate.parent / "scripts" / "svg_style.py").is_file()):
-            return candidate.resolve()
-    raise SystemExit("Incomplete figure-gen installation. Set FIGURE_GEN_ASSETS to "
-                     "the current assets directory including svg_layout.py.")
-
-
-FIGURE_GEN = str(resolve_assets())
-sys.path.insert(0, FIGURE_GEN)
+FIGURE_GEN = resolve_assets()
+if FIGURE_GEN is None:
+    raise SystemExit(missing_notice())
+sys.path.insert(0, str(FIGURE_GEN))
 import matplotlib.pyplot as _plt          # noqa: E402
 import figure_gen_template as ft              # noqa: E402  (applies the mplstyle)
 import figure_gen_palette as fp               # noqa: E402

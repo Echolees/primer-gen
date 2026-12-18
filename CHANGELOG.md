@@ -2,6 +2,8 @@
 
 ## 2026-12-18
 
+- Added an installation check that links to the figure-gen repository only when
+  its diagram tools are missing or incomplete.
 - Replaced the GenBank output workflow with native primer annotation on a SnapGene DNA copy.
 - Preserved original letter case, strand and feature colors, and existing primer entries.
 - Added full-length primer placement, explicit coordinates for repeated sites,
