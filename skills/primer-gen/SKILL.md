@@ -1,13 +1,18 @@
 ---
 name: primer-gen
-description: Design and in-silico verify PCR, RT-qPCR, mutation-genotyping and transgene-detection primers with primer3 for a user-named species and genome build, then render the assay schematic in the figure-gen house style. Use when the user asks for primers, asks how to genotype an allele/transgene, asks for an insertion-site strategy, or asks to check primer specificity.
+description: Design and verify PCR, RT-qPCR, genotyping, transgene, SOE and Gibson primers. Use for primer specificity, insertion-site strategies, assay schematics and adding primers to a SnapGene .dna copy while preserving original base case, colors, features and existing primers.
 ---
 
 # primer-gen
 
-Primer design is coordinate work first and sequence work second. Every primer set in this skill is
-derived from a resolved transcript/variant model, asserted against the template, and verified
-against the whole genome before it is reported.
+For plasmid annotation, follow [SnapGene primer output](references/snapgene.md).
+Use the original target `.dna` as the starting point. Deliver a verified
+`<stem>_primers.dna` copy and the primer TSV. Do not generate `.gb` maps or intermediates
+as part of this workflow. Adding an existing primer list requires the target and the list.
+
+For genomic assays, resolve the transcript or variant, check primer coordinates against the
+template and verify specificity against the named genome. Keep these checks separate from
+file-format verification.
 
 ## First use
 
@@ -49,16 +54,15 @@ python scripts/design_cli.py tx       --genome <asm> --chrom <chr> --strand <+/-
 python scripts/design_cli.py qpcr     ... --junction <i|auto> --size 140-160
 python scripts/design_cli.py pcr      ... --window <start-end> --size 3000-3130
 python scripts/design_cli.py sanger   ... --center <pos> --size 400-700
-python scripts/design_cli.py gibson   ... --vector vGenBank record --insert iGenBank record --cut1 EcoRI --cut2 XbaI
-python scripts/genbank.py build      --in product.fasta --out product.gb --circular --feature "CDS:1-1563:+:CDS" --primers-file primers.tsv
-python scripts/genbank.py check      --in product.gb --primers-file primers.tsv
-python scripts/genbank.py list       --in product.gb --out primers.txt
+python scripts/design_cli.py gibson   --vector vector.dna --insert insert.fasta --cut1 EcoRI --cut2 XbaI
+python scripts/snapgene_primers.py add   --in target.dna --out target_primers.dna --primers-file primers.tsv
+python scripts/snapgene_primers.py check --in target.dna --out target_primers.dna --primers-file primers.tsv
 python scripts/design_cli.py enzymes  ... --lesion <a-b> --alt <SEQ> --radius 120
 python scripts/design_cli.py verify   --primers qF=...,qR=...
 python scripts/assay_figure.py --spec spec.json --out figures/<name>
 ```
 
-Always run with the genome cached locally (`--genome-file`, or let the script download
+Run genome specificity checks with the genome cached locally (`--genome-file`, or let the script download
 `bigZips/<asm>.fa.gz` once). Verification must be local - see the queue caveat in
 `references/sources.md`.
 
@@ -88,7 +92,7 @@ Region design needs no full genome - only the specificity scan does.
 | genotyping: collect inputs, unknown-lesion fallback, RFLP / dCAPS / AS-PCR | [references/workflows.md](references/workflows.md) |
 | transgene with unknown insertion site, iPCR site mapping | [references/workflows.md](references/workflows.md) |
 | Gibson assembly: per-arm Tm/GC sizing (equal arms are not required) | [references/gibson.md](references/gibson.md) |
-| GenBank output: features are the only annotation type; primers are primer_bind features; assemblies annotate the final product | [references/genbank.md](references/genbank.md) |
+| SnapGene primer annotation, preservation of case and colors, full-product placement and readback | [references/snapgene.md](references/snapgene.md) |
 | long-range genomic amplicon, split fragments | [references/workflows.md](references/workflows.md) |
 | RT-qPCR: junction spanning, size window, efficiency criteria | [references/workflows.md](references/workflows.md) |
 | acceptance criteria and reporting checklist | [references/verification.md](references/verification.md) |
@@ -96,9 +100,8 @@ Region design needs no full genome - only the specificity scan does.
 
 ## Pitfalls that actually bite
 
-- **A file held open by another process, or copied from a NAS with foreign ACLs, cannot be read**
-  (`Access is denied` even for `ReadAllBytes`). Ask the user to copy it into the workspace; never
-  reconstruct a sequence from a screenshot or memory.
+- **NAS and locked files.** Make a local, byte-verified copy when accessible. If the source
+  remains unreadable, explain the access problem. Never reconstruct a file from a screenshot.
 - **A 1-2 bp net change cannot be sized on a gel.** For delins/indels, scan all enzymes for a
   site gain/loss first (`enzymes`); the inserted bases plus one adjacent reference base often
   create a site (e.g. `CTGG` insertion after a `C` gives `CCTGG` = CCWGG/CCNGG).
@@ -109,10 +112,9 @@ Region design needs no full genome - only the specificity scan does.
   relaxed constraint.
 - **`PRIMER_RIGHT` is not the 5' end**; let the script's coordinates stand and assert against the
   template instead of re-deriving indices by hand.
-- **The primer table comes first.** Compute the sequences, write them to a text/TSV table
-  (`name<TAB>sequence`), and treat that table as the authoritative record. Build the GenBank record from it
-  (`genbank.py build --primers-file`) and verify the file against it (`genbank.py check`).
-  Never derive the table from the GenBank record - the table is what the user checks the map against.
+- **The primer table comes first.** Use a verified TSV with each complete 5' to 3' oligo.
+  Match every ordered base on the final construct, including tails. Preserve original case
+  on both strands. Record tail lengths and first-PCR cores separately from case.
 - **Balance every junction of a multi-fragment assembly.** Size each overlap by its own Tm so all
   junctions land in 58-62 C (a GC-rich linker may need 15-18 bp, an AT-rich vector arm 35-40 bp).
 - **If a region may be codon-optimized** (linker, tag, or a CDS the user allows to change): keep the
@@ -121,18 +123,20 @@ Region design needs no full genome - only the specificity scan does.
 - **The rebuilt sequence must equal the source exactly.** Never drop bases at a restriction cut:
   carry the cut-site remnants on the Gibson-arm primer tails, then assert product equals source
   before delivery. A 9 bp deletion is a failed build, not a design choice.
-- **Deliver GenBank (.gb) - it is the only output format.** A GenBank record has exactly one
-  structured annotation mechanism, the FEATURES block (primers are `primer_bind` features); there is
-  no separate primer object and no colour field. Keep the original sequence frame (origin and
-  numbering) when rebuilding a plasmid, so feature coordinates stay comparable to the source.
-- **Deliver primers on the assembled product.** For SOE / Gibson / ligation, the GenBank record handed over
-  is the final construct with every primer recorded as a `primer_bind` FEATURE, not just the input fragments.
+- **Deliver native primers on the assembled product.** For SOE, Gibson and ligation, use the
+  supplied final construct `.dna` after sequence reconstruction agrees. Only change the primer
+  packet. Verify every other packet byte for byte, including base case, colors and features.
+  A missing target or a failed check must never trigger an automatic format conversion.
 - **Gibson homology arms are sized per arm** by Tm/GC (start 20 bp, extend until Tm >= 60 C and GC
   35-65 %, cap 40 bp). Never force both ends to the same length; report each arm's Tm.
 - **Deletion coordinates on a minus-strand gene**: "upstream" is the larger coordinate. Build the
   transcript and verify with a start codon / known exon before trusting any offset.
 
 ## Output
+
+For native annotation, deliver the checked `.dna` copy and the authoritative TSV. State how many
+primers were added and how many already existed, and disclose any unverified assumptions.
+Apply the following design outputs when designing an assay.
 
 Deliver: primer table (name, sequence, length, Tm, GC, template position, genomic position, role),
 the amplicon (sequence + size), the verification table, and the figure. State limitations and the

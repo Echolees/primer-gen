@@ -1,7 +1,7 @@
 # primer-gen
 
-A Codex skill for reproducible PCR, RT-qPCR, mutation-genotyping,
-transgene-detection, and Gibson assembly primer design.
+A Codex skill for PCR, RT-qPCR, genotyping, transgene detection, overlap
+extension and Gibson primer design, with native SnapGene primer annotation.
 
 Primer3 provides the thermodynamic scoring, but its output is never accepted
 without coordinate checks. Every primer set must:
@@ -21,7 +21,8 @@ All results are in silico and do not replace wet-lab validation.
 - Transgene detection and inverse-PCR strategies for unknown insertion sites.
 - Gibson assembly with per-arm Tm/GC sizing rather than forced equal arm
   lengths.
-- GenBank output with primers stored as `primer_bind` FEATURES.
+- Native primer entries on a copy of a completed SnapGene DNA construct.
+  The original base case, strand colors, features and existing primers are preserved.
 - Assay schematics rendered through the `figure-gen` house style.
 
 ## Installation
@@ -100,9 +101,9 @@ primer-gen/
 ```
 
 The references cover input-driven genotyping, RT-qPCR, long-range PCR,
-transgene mapping, Gibson assembly, GenBank output, verification, and genome
-data sources. The scripts provide design, specificity scanning, GenBank
-construction, and assay-schematic rendering.
+transgene mapping, Gibson assembly, SnapGene annotation, verification, and genome
+data sources. The scripts provide design, specificity scanning, primer annotation,
+and assay-schematic rendering.
 
 ## Quick start
 
@@ -136,13 +137,25 @@ python scripts/design_cli.py pcr `
   --window <start-end> --size 140-160
 ```
 
-Build and verify a GenBank record from the authoritative primer table:
+### Add primers to a SnapGene copy
+
+Start with a completed target `.dna` and a UTF-8 TSV with one primer name
+and full 5' to 3' sequence per row. Use a new output path. Run both commands
+from `skills/primer-gen` with the same original and table.
 
 ```powershell
-python scripts/genbank.py build --in product.fasta --out product.gb `
-  --circular --primers-file primers.tsv
-python scripts/genbank.py check --in product.gb --primers-file primers.tsv
+python scripts/snapgene_primers.py add --in target.dna `
+  --out target_primers.dna --primers-file primers.tsv
+python scripts/snapgene_primers.py check --in target.dna `
+  --out target_primers.dna --primers-file primers.tsv
 ```
+
+Run the check before resaving the output in another application. The helper
+compares all non-primer packets byte for byte and reads the new binding sites
+back with Biopython. It checks full oligos on both strands, including circular
+origin crossings. For repeated sites, specify the full interval and strand as
+described in the [SnapGene guide](skills/primer-gen/references/snapgene.md).
+GenBank remains available as a sequence input for Gibson calculations.
 
 ## Genome cache
 
@@ -159,7 +172,7 @@ does not.
 ## Core requirements
 
 - The primer table (`name<TAB>sequence`) is authoritative.
-- Build GenBank records from that table and verify them back against it.
+- Verify every new primer against that table and its position on the final construct.
 - Report exact matches, 1-mismatch matches, and 3'-terminal 12/15/18-mer
   anchoring for every primer.
 - Junction-spanning qPCR primers must have zero genomic exact hits and zero
@@ -168,10 +181,12 @@ does not.
   to equal lengths.
 - A rebuilt construct must match the source sequence exactly. Never remove
   restriction-site remnants silently.
-- GenBank has one structured annotation mechanism: the FEATURES block.
-  Primers are stored as `primer_bind` features on the assembled product.
+- Store native primers on the assembled target copy. Leave the source file untouched.
 
 ## Deliverables
+
+For plasmid annotation, deliver the verified `_primers.dna` copy and the order TSV.
+Preservation requires the original target in SnapGene DNA format.
 
 Report:
 

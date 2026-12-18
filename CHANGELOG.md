@@ -1,5 +1,13 @@
 # Changelog
 
+## 2026-12-18
+
+- Replaced the GenBank output workflow with native primer annotation on a SnapGene DNA copy.
+- Preserved original letter case, strand and feature colors, and existing primer entries.
+- Added full-length primer placement, explicit coordinates for repeated sites,
+  circular origin support and byte-level verification with independent readback.
+- Added SnapGene DNA input to Gibson calculations and regression tests using synthetic records.
+
 ## 2026-10-21
 
 - Translated the repository README into English.

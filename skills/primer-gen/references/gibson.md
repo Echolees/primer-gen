@@ -21,15 +21,23 @@ Above ~40 bp there is no efficiency gain, and AT-rich sequence accumulates (a 40
 ## Command
 
 ```
-design_cli.py gibson --vector vector.gb --insert insert.gb --cut1 EcoRI --cut2 XbaI \
+design_cli.py gibson --vector vector.dna --insert insert.fasta --cut1 EcoRI --cut2 XbaI \
     [--arm-min 20] [--arm-max 40] [--arm-tm 59] [--arm-gc 35-65] [--json out.json]
 ```
 
-- reads GenBank `.gb`, FASTA or plain sequence;
+- accepts SnapGene DNA, GenBank, FASTA or plain sequence inputs;
 - `--cut1/--cut2` are enzyme names (single-site) or 0-based cut indices;
 - the insert is placed on the vector's top strand between the two cuts (cut1 upstream);
 - prints the two arms with Tm/GC, the annealing parts, the final primers (arms lowercase), the
   product size, the assembly size and both junction sequences.
+
+## Final plasmid
+
+Check the actual cut boundaries and any restored bases on the reconstructed product.
+Use the supplied final construct as the source for [native primer annotation](snapgene.md).
+Keep a digested backbone or individual donor separate from that final map. The Gibson
+command uses uppercase working strings for calculation. Retain the untouched source
+file for the annotation step, including when the calculation started from another format.
 
 ## Annealing part
 20-26 nt at the insert ends, Tm ~60 C, 3' end with a GC anchor; keep it free of homopolymers and of

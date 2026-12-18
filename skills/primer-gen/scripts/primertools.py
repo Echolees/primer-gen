@@ -451,8 +451,15 @@ ENZYMES = {
 
 
 def read_sequence_file(path):
-    """Read a GenBank, FASTA or plain sequence file -> uppercase ACGTN string."""
-    data = open(path, "rb").read()
+    """Uppercase calculation copy only. Preserve the input file for native annotation."""
+    with open(path, "rb") as stream:
+        data = stream.read()
+    if str(path).lower().endswith(".dna") or data.startswith(b"\x09\x00\x00\x00\x0eSnapGene"):
+        from Bio import SeqIO
+        record = SeqIO.read(io.BytesIO(data), "snapgene")
+        if not record.seq:
+            raise ValueError(f"no DNA sequence in {path}")
+        return str(record.seq).upper()
     text = data.decode("utf-8", "replace")
     if text.lstrip().startswith("LOCUS"):
         from Bio import SeqIO

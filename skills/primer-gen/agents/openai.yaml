@@ -1,7 +1,7 @@
 interface:
   display_name: "primer-gen"
-  short_description: "Reproducible PCR, qPCR, genotyping, and Gibson primer design"
-  default_prompt: "Design and verify primers with primer-gen using the target, species, assembly, assay type, and constraints."
+  short_description: "PCR, qPCR, genotyping, Gibson primers and SnapGene annotation"
+  default_prompt: "Use $primer-gen to design and verify primers and, for a supplied target .dna, add them to a copy with original case and colors intact."
 
 policy:
   allow_implicit_invocation: true

@@ -94,8 +94,8 @@ def main(argv=None):
     e.add_argument("--mismatch", default="", help="comma list of i:base substitutions applied to the mutant sequence")
 
     gb = sub.add_parser("gibson", parents=[common], help="2-fragment Gibson primers with per-arm Tm/GC sizing")
-    gb.add_argument("--vector", required=True, help="vector GenBank / FASTA / plain sequence")
-    gb.add_argument("--insert", required=True, help="insert GenBank / FASTA / plain sequence")
+    gb.add_argument("--vector", required=True, help="vector SnapGene .dna / GenBank / FASTA / plain sequence")
+    gb.add_argument("--insert", required=True, help="insert SnapGene .dna / GenBank / FASTA / plain sequence")
     gb.add_argument("--cut1", required=True, help="upstream enzyme name or 0-based cut index")
     gb.add_argument("--cut2", required=True, help="downstream enzyme name or 0-based cut index")
     gb.add_argument("--arm-min", type=int, default=20)
